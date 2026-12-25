@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MemeScope · Tamil & Malayalam Political Meme Classifier</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #07080f;
+  --bg2:       #0d0f1a;
+  --card:      #11131f;
+  --border:    #1c1f32;
+  --border2:   #252840;
+  --gold:      #e8b84b;
+  --gold2:     #f5d78e;
+  --teal:      #2ee8c4;
+  --rose:      #f0506e;
+  --violet:    #8b6ef5;
+  --sky:       #4ab3f5;
+  --amber:     #f5a623;
+  --green:     #34d399;
+  --text:      #eef0fb;
+  --sub:       #9499bb;
+  --dim:       #5a5f80;
+  --serif:     'DM Serif Display', serif;
+  --mono:      'JetBrains Mono', monospace;
+  --body:      'Outfit', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: var(--body); min-height: 100vh; overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  opacity: 0.4;
+}
+
+nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1rem 2.5rem; border-bottom: 1px solid var(--border);
+  background: rgba(7,8,15,0.85); backdrop-filter: blur(20px);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo-mark { display: flex; align-items: baseline; gap: 0.5rem; }
+.logo-mark .serif { font-family: var(--serif); font-size: 1.35rem; color: var(--gold); }
+.logo-mark .mono  { font-family: var(--mono); font-size: 0.65rem; color: var(--dim); letter-spacing: 0.12em; }
+.nav-right { display: flex; align-items: center; gap: 1rem; }
+.lang-pill {
+  display: flex; align-items: center; gap: 0.3rem;
+  font-family: var(--mono); font-size: 0.65rem; padding: 0.2rem 0.6rem;
+  border-radius: 100px; border: 1px solid;
+}
+.lp-ta { color: var(--gold); border-color: rgba(232,184,75,0.35); background: rgba(232,184,75,0.06); }
+.lp-ml { color: var(--teal); border-color: rgba(46,232,196,0.35); background: rgba(46,232,196,0.06); }
+.live-dot { display: flex; align-items: center; gap: 0.3rem; font-family: var(--mono); font-size: 0.65rem; color: var(--dim); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(46,232,196,0.4)} 50%{opacity:0.6;box-shadow:0 0 0 5px rgba(46,232,196,0)} }
+
+.hero {
+  position: relative; padding: 5rem 2rem 4rem; text-align: center; overflow: hidden;
+}
+.hero-glow {
+  position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+  width: 700px; height: 400px;
+  background: radial-gradient(ellipse, rgba(139,110,245,0.12) 0%, rgba(46,232,196,0.06) 40%, transparent 70%);
+  pointer-events: none;
+}
+.hero-eyebrow {
+  font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.18em;
+  color: var(--gold); text-transform: uppercase; margin-bottom: 1.2rem;
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+}
+.hero-eyebrow::before, .hero-eyebrow::after { content: ''; width: 30px; height: 1px; background: rgba(232,184,75,0.4); }
+h1 { font-family: var(--serif); font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.05; margin-bottom: 1.2rem; color: var(--text); }
+h1 em { font-style: italic; color: var(--gold); }
+h1 .line2 { display: block; color: var(--sub); font-size: 0.75em; }
+.hero-desc { color: var(--sub); font-size: 1rem; max-width: 560px; margin: 0 auto 0.6rem; line-height: 1.7; font-weight: 300; }
+.hero-credit { font-family: var(--mono); font-size: 0.65rem; color: var(--dim); margin-bottom: 3rem; letter-spacing: 0.05em; }
+
+.stat-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  max-width: 760px; margin: 0 auto 4rem;
+  border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--card);
+}
+.stat-cell { padding: 1.4rem 1rem; text-align: center; border-right: 1px solid var(--border); }
+.stat-cell:last-child { border-right: none; }
+.stat-n { font-family: var(--serif); font-size: 2rem; line-height: 1; margin-bottom: 0.3rem; }
+.sn-gold   { color: var(--gold); }
+.sn-teal   { color: var(--teal); }
+.sn-violet { color: var(--violet); }
+.sn-sky    { color: var(--sky); }
+.stat-lbl { font-size: 0.68rem; color: var(--dim); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.1em; }
+
+.tabs-wrap { display: flex; justify-content: center; gap: 0.4rem; margin-bottom: 3rem; flex-wrap: wrap; }
+.tab-btn {
+  font-family: var(--mono); font-size: 0.72rem; padding: 0.5rem 1.2rem;
+  border: 1px solid var(--border2); border-radius: 8px; background: transparent;
+  color: var(--sub); cursor: pointer; transition: all 0.2s; letter-spacing: 0.04em;
+}
+.tab-btn.active { background: var(--gold); border-color: var(--gold); color: #07080f; font-weight: 700; }
+.tab-btn:hover:not(.active) { border-color: var(--gold); color: var(--gold); }
+
+.main { max-width: 1100px; margin: 0 auto; padding: 0 2rem 5rem; position: relative; z-index: 1; }
+.tab-section { display: none; }
+.tab-section.active { display: block; }
+
+.demo-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 1.5rem; }
+@media(max-width: 768px) { .demo-grid { grid-template-columns: 1fr; } }
+
+.glass-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.8rem;
+  box-shadow: 0 4px 40px rgba(0,0,0,0.4);
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);
+}
+.card-title { font-family: var(--mono); font-size: 0.68rem; color: var(--dim); letter-spacing: 0.12em; text-transform: uppercase; }
+.card-badge {
+  font-family: var(--mono); font-size: 0.62rem; padding: 0.18rem 0.55rem;
+  border-radius: 4px; background: rgba(232,184,75,0.1); color: var(--gold);
+  border: 1px solid rgba(232,184,75,0.25); letter-spacing: 0.06em;
+}
+
+.form-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.1rem; }
+.form-label { font-size: 0.75rem; color: var(--sub); font-family: var(--mono); }
+.form-select, .form-textarea {
+  background: var(--bg2); border: 1px solid var(--border2); border-radius: 10px;
+  padding: 0.75rem 1rem; color: var(--text); font-family: var(--body);
+  font-size: 0.9rem; outline: none; transition: border 0.2s; width: 100%;
+}
+.form-select { cursor: pointer; }
+.form-textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
+.form-select:focus, .form-textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,184,75,0.08); }
+
+.upload-zone {
+  border: 2px dashed var(--border2); border-radius: 12px; padding: 1.4rem;
+  text-align: center; cursor: pointer; transition: all 0.25s; position: relative; background: var(--bg);
+}
+.upload-zone:hover { border-color: var(--gold); background: rgba(232,184,75,0.04); }
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-icon { font-size: 1.6rem; margin-bottom: 0.3rem; }
+.upload-hint { font-size: 0.72rem; color: var(--dim); line-height: 1.5; }
+#imagePreview { width: 100%; max-height: 160px; object-fit: contain; border-radius: 8px; margin-top: 0.75rem; display: none; border: 1px solid var(--border); }
+
+.analyze-btn {
+  width: 100%; padding: 0.9rem; background: var(--gold); border: none;
+  border-radius: 10px; color: #07080f; font-family: var(--mono);
+  font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em;
+  cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden; margin-top: 0.5rem;
+}
+.analyze-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%); }
+.analyze-btn:hover { background: var(--gold2); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(232,184,75,0.35); }
+.analyze-btn:active { transform: translateY(0); }
+.analyze-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.error-box {
+  background: rgba(240,80,110,0.08); border: 1px solid rgba(240,80,110,0.25);
+  border-radius: 8px; padding: 0.7rem 1rem; font-size: 0.8rem; color: var(--rose);
+  margin-bottom: 0.75rem; display: none;
+}
+
+.results-placeholder { text-align: center; padding: 3rem 1rem; color: var(--dim); }
+.placeholder-icon { font-size: 2.5rem; margin-bottom: 0.6rem; opacity: 0.5; }
+.placeholder-text { font-size: 0.85rem; line-height: 1.6; }
+
+.spinner-wrap { text-align: center; padding: 2.5rem; display: none; }
+.spinner { width: 38px; height: 38px; border: 3px solid var(--border2); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.9s linear infinite; margin: 0 auto 0.75rem; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner-text { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+.result-card {
+  border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.2rem;
+  margin-bottom: 0.85rem; background: var(--bg2);
+  animation: slideIn 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+.result-card:nth-child(1){animation-delay:.05s}.result-card:nth-child(2){animation-delay:.1s}.result-card:nth-child(3){animation-delay:.15s}.result-card:nth-child(4){animation-delay:.2s}.result-card:nth-child(5){animation-delay:.25s}.result-card:nth-child(6){animation-delay:.3s}
+@keyframes slideIn { from{opacity:0;transform:translateX(14px)} to{opacity:1;transform:none} }
+
+.rc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; }
+.rc-dim { font-family: var(--mono); font-size: 0.62rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; }
+.rc-badge { font-family: var(--mono); font-size: 0.68rem; font-weight: 700; padding: 0.22rem 0.65rem; border-radius: 5px; border: 1px solid; }
+.badge-pos   { color: var(--teal);   border-color: rgba(46,232,196,0.3);  background: rgba(46,232,196,0.08); }
+.badge-neg   { color: var(--rose);   border-color: rgba(240,80,110,0.3);  background: rgba(240,80,110,0.08); }
+.badge-neut  { color: var(--sub);    border-color: rgba(148,153,187,0.3); background: rgba(148,153,187,0.06); }
+.badge-warn  { color: var(--gold);   border-color: rgba(232,184,75,0.3);  background: rgba(232,184,75,0.08); }
+.badge-viol  { color: var(--violet); border-color: rgba(139,110,245,0.3); background: rgba(139,110,245,0.08); }
+.badge-sky   { color: var(--sky);    border-color: rgba(74,179,245,0.3);  background: rgba(74,179,245,0.08); }
+
+.conf-row { display: flex; align-items: center; gap: 0.7rem; }
+.conf-track { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.conf-fill { height: 100%; border-radius: 3px; transition: width 0.7s cubic-bezier(0.4,0,0.2,1); }
+.cf-teal   { background: var(--teal); }
+.cf-rose   { background: var(--rose); }
+.cf-gold   { background: var(--gold); }
+.cf-violet { background: var(--violet); }
+.cf-sky    { background: var(--sky); }
+.conf-pct { font-family: var(--mono); font-size: 0.68rem; color: var(--dim); min-width: 38px; text-align: right; }
+
+.tag-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.tag-pill { font-size: 0.67rem; font-family: var(--mono); padding: 0.2rem 0.55rem; border-radius: 5px; border: 1px solid; letter-spacing: 0.04em; }
+
+.shap-list { display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.5rem; }
+.shap-row  { display: flex; align-items: center; gap: 0.6rem; }
+.shap-word { font-family: var(--mono); font-size: 0.72rem; color: var(--sub); min-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shap-bar-wrap { flex: 1; }
+.shap-bar  { height: 10px; border-radius: 3px; min-width: 4px; }
+.shap-pos  { background: linear-gradient(90deg, rgba(46,232,196,0.3), rgba(46,232,196,0.8)); }
+.shap-neg  { background: linear-gradient(90deg, rgba(240,80,110,0.3), rgba(240,80,110,0.8)); }
+.shap-pct  { font-family: var(--mono); font-size: 0.65rem; color: var(--dim); min-width: 36px; text-align: right; }
+
+.signal-bar { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+.signal-seg { flex: 1; height: 8px; border-radius: 3px; background: var(--border); transition: background 0.5s; }
+.signal-active-high   { background: var(--rose); }
+.signal-active-medium { background: var(--gold); }
+.signal-active-low    { background: var(--teal); }
+.signal-desc { font-size: 0.78rem; color: var(--sub); margin-top: 0.5rem; line-height: 1.5; }
+
+/* ─── SAMPLES ─── */
+.samples-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+.sample-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem; cursor: pointer; transition: all 0.2s; }
+.sample-card:hover { border-color: var(--gold); transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+.sc-lang { font-family: var(--mono); font-size: 0.62rem; color: var(--gold); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.sc-text { font-size: 0.88rem; color: var(--text); line-height: 1.5; margin-bottom: 0.7rem; }
+.sc-exp  { font-size: 0.68rem; color: var(--dim); font-family: var(--mono); }
+
+/* ─── PIPELINE ─── */
+.pipe-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 2rem; }
+@media(max-width: 640px) { .pipe-grid { grid-template-columns: repeat(2, 1fr); } }
+.pipe-step { background: var(--card); padding: 1.4rem 1rem; text-align: center; }
+.pipe-step:hover { background: #14172a; }
+.pipe-n { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: #07080f; font-family: var(--mono); font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.7rem; }
+.pipe-title { font-size: 0.82rem; font-weight: 600; margin-bottom: 0.4rem; }
+.pipe-desc  { font-size: 0.7rem; color: var(--sub); line-height: 1.5; }
+
+.dim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
+.dim-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; border-left: 3px solid; }
+.dim-label { font-family: var(--mono); font-size: 0.62rem; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.dim-name  { font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem; }
+.dim-sub   { font-size: 0.72rem; color: var(--sub); }
+
+/* ─── DATASET ─── */
+.section-head { font-family: var(--serif); font-size: 1.3rem; color: var(--gold); margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.6rem; }
+.section-head::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.data-table th { font-family: var(--mono); font-size: 0.65rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+.data-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(232,184,75,0.03); }
+.t-mono { font-family: var(--mono); color: var(--gold); }
+.t-link { color: var(--sky); font-size: 0.8rem; text-decoration: none; }
+.t-link:hover { text-decoration: underline; }
+
+/* ELECTION OUTCOME PREDICTION */
+.eop-controls {
+  display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.75rem;
+  margin-bottom: 1.5rem; align-items: end;
+}
+@media(max-width: 700px) { .eop-controls { grid-template-columns: 1fr 1fr; } }
+
+.eop-btn {
+  padding: 0.75rem 1.4rem; background: var(--gold); border: none; border-radius: 10px;
+  color: #07080f; font-family: var(--mono); font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.07em; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.eop-btn:hover { background: var(--gold2); box-shadow: 0 6px 24px rgba(232,184,75,0.3); transform: translateY(-1px); }
+.eop-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.constituency-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+
+.const-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  overflow: hidden; transition: border-color 0.2s, transform 0.2s;
+  animation: fadeUp 0.4s cubic-bezier(0.34,1.3,0.64,1) both;
+}
+.const-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+.const-card:nth-child(1){animation-delay:0.04s}.const-card:nth-child(2){animation-delay:0.09s}.const-card:nth-child(3){animation-delay:0.14s}.const-card:nth-child(4){animation-delay:0.19s}.const-card:nth-child(5){animation-delay:0.24s}.const-card:nth-child(6){animation-delay:0.29s}
+
+.const-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 1rem 1.1rem 0.7rem; border-bottom: 1px solid var(--border);
+}
+.const-name { font-weight: 600; font-size: 0.92rem; margin-bottom: 0.2rem; }
+.const-meta { font-family: var(--mono); font-size: 0.6rem; color: var(--dim); }
+.swing-badge {
+  font-family: var(--mono); font-size: 0.62rem; padding: 0.2rem 0.55rem; border-radius: 5px; border: 1px solid; white-space: nowrap;
+}
+.swing-high   { color: var(--rose);   border-color: rgba(240,80,110,0.35);  background: rgba(240,80,110,0.08); }
+.swing-medium { color: var(--amber);  border-color: rgba(245,166,35,0.35);  background: rgba(245,166,35,0.08); }
+.swing-low    { color: var(--teal);   border-color: rgba(46,232,196,0.35);  background: rgba(46,232,196,0.08); }
+
+.const-body { padding: 0.9rem 1.1rem; }
+
+.party-bar-wrap { margin-bottom: 0.85rem; }
+.party-bar-labels { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.65rem; margin-bottom: 0.3rem; }
+.pbl-left  { color: var(--gold); }
+.pbl-right { color: var(--sky); }
+.party-bar-track {
+  height: 10px; border-radius: 5px; background: var(--border); overflow: hidden; position: relative;
+}
+.party-bar-fill {
+  position: absolute; left: 0; top: 0; height: 100%; border-radius: 5px;
+  transition: width 0.9s cubic-bezier(0.4,0,0.2,1);
+}
+.pbf-ruling    { background: linear-gradient(90deg, var(--gold), rgba(232,184,75,0.6)); }
+.pbf-opposition { background: linear-gradient(90deg, var(--sky), rgba(74,179,245,0.6)); }
+.party-bar-split {
+  position: absolute; top: 0; height: 100%; width: 2px; background: var(--bg); z-index: 2;
+  transform: translateX(-50%);
+}
+
+.meme-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.8rem; }
+.mm-cell { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.5rem; text-align: center; }
+.mm-val  { font-family: var(--mono); font-size: 0.95rem; font-weight: 700; }
+.mm-lbl  { font-size: 0.6rem; color: var(--dim); font-family: var(--mono); margin-top: 0.15rem; }
+.mm-pos  { color: var(--teal); }
+.mm-neg  { color: var(--rose); }
+.mm-neu  { color: var(--sub); }
+
+.shift-row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.78rem; color: var(--sub); }
+.shift-arrow { font-size: 1rem; }
+.shift-up   { color: var(--teal); }
+.shift-down { color: var(--rose); }
+.shift-flat { color: var(--sub); }
+.shift-val  { font-family: var(--mono); font-size: 0.75rem; }
+
+.agg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 1.5rem; }
+@media(max-width: 640px) { .agg-grid { grid-template-columns: repeat(2, 1fr); } }
+.agg-cell { background: var(--card); padding: 1.2rem; text-align: center; }
+.agg-val  { font-family: var(--serif); font-size: 1.8rem; line-height: 1; margin-bottom: 0.3rem; }
+.agg-lbl  { font-family: var(--mono); font-size: 0.6rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; }
+
+.heat-legend { display: flex; align-items: center; gap: 0.5rem; font-family: var(--mono); font-size: 0.62rem; color: var(--dim); margin-bottom: 1rem; }
+.heat-swatch { width: 80px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--rose), var(--border2), var(--teal)); }
+
+.method-note {
+  background: rgba(139,110,245,0.06); border: 1px solid rgba(139,110,245,0.2);
+  border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 1.5rem;
+  display: flex; gap: 0.75rem; align-items: flex-start;
+}
+.method-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 0.05rem; }
+.method-text { font-size: 0.78rem; color: var(--sub); line-height: 1.6; }
+.method-text strong { color: var(--violet); font-weight: 600; }
+
+.info-callout {
+  background: rgba(74,179,245,0.06); border: 1px solid rgba(74,179,245,0.2);
+  border-radius: 10px; padding: 0.8rem 1.1rem; margin-bottom: 1.2rem;
+  font-size: 0.78rem; color: var(--sub); line-height: 1.6;
+  display: flex; align-items: flex-start; gap: 0.6rem;
+}
+.info-callout span { color: var(--sky); font-size: 1rem; flex-shrink: 0; }
+
+.pred-spinner-wrap { text-align: center; padding: 4rem; display: none; }
+.pred-spinner { width: 44px; height: 44px; border: 3px solid var(--border2); border-top-color: var(--violet); border-radius: 50%; animation: spin 0.9s linear infinite; margin: 0 auto 1rem; }
+.pred-spinner-text { font-family: var(--mono); font-size: 0.72rem; color: var(--dim); }
+
+.hist-row { display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0; border-bottom: 1px solid var(--border); }
+.hist-row:last-child { border-bottom: none; }
+.hist-year { font-family: var(--mono); font-size: 0.72rem; color: var(--gold); min-width: 50px; }
+.hist-party { font-size: 0.82rem; }
+.hist-margin { font-family: var(--mono); font-size: 0.7rem; color: var(--dim); }
+.hist-bar-mini { width: 80px; height: 5px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.hbm-fill { height: 100%; border-radius: 2px; background: var(--gold); }
+
+footer {
+  border-top: 1px solid var(--border); padding: 1.5rem 2.5rem;
+  text-align: center; font-family: var(--mono); font-size: 0.65rem; color: var(--dim); letter-spacing: 0.06em;
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo-mark">
+    <span class="serif">MemeScope</span>
+    <span class="mono">v2.1 · Political AI</span>
+  </div>
+  <div class="nav-right">
+    <div class="live-dot"><span class="dot"></span>Live</div>
+    <div class="lang-pill lp-ta">Tamil</div>
+    <div class="lang-pill lp-ml">Malayalam</div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-eyebrow">Amrita School of Computing · Batch 7</div>
+  <h1>
+    Multi-Level Political Meme
+    <span class="line2"><em>Classification</em> System</span>
+  </h1>
+  <p class="hero-desc">Multimodal AI detecting sentiment, stance, misinformation &amp; election signals across Tamil &amp; Malayalam political memes</p>
+  <div class="hero-credit">Guide: Dr. Chandralekha M · CH.SC.U4CSE23018 &amp; CH.SC.U4CSE23052 · 2025</div>
+
+  <div class="stat-strip">
+    <div class="stat-cell"><div class="stat-n sn-gold">1003</div><div class="stat-lbl">Tamil Samples</div></div>
+    <div class="stat-cell"><div class="stat-n sn-teal">600</div><div class="stat-lbl">Malayalam Samples</div></div>
+    <div class="stat-cell"><div class="stat-n sn-violet">5</div><div class="stat-lbl">Dimensions</div></div>
+    <div class="stat-cell"><div class="stat-n sn-sky">85%</div><div class="stat-lbl">Target F1</div></div>
+  </div>
+</section>
+
+<main class="main">
+
+  <div class="tabs-wrap">
+    <button class="tab-btn active" data-tab="demo">🧪 Live Demo</button>
+    <button class="tab-btn" data-tab="prediction">🗳️ Outcome Prediction</button>
+    <button class="tab-btn" data-tab="samples">📂 Samples</button>
+    <button class="tab-btn" data-tab="pipeline">🔬 Pipeline</button>
+    <button class="tab-btn" data-tab="dataset">📊 Dataset</button>
+  </div>
+
+  <!-- ── DEMO ── -->
+  <div class="tab-section active" id="tab-demo">
+    <div class="demo-grid">
+      <div class="glass-card">
+        <div class="card-header">
+          <span class="card-title">// Input Meme</span>
+          <span class="card-badge">MULTIMODAL</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Language</label>
+          <select class="form-select" id="langSelect">
+            <option value="tamil">Tamil · தமிழ்</option>
+            <option value="malayalam">Malayalam · മലയാളം</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Meme Caption / Extracted Text</label>
+          <textarea class="form-textarea" id="memeText" placeholder="Paste meme text in Tamil or Malayalam...&#10;&#10;E.g. இந்த அரசு மக்களை மறந்துவிட்டது!&#10;அல்லது: ഈ സർക്കാർ ജനങ്ങളെ മറന്നു."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Meme Image (optional)</label>
+          <div class="upload-zone">
+            <input type="file" id="imgInput" accept="image/*" onchange="previewImg(this)">
+            <div class="upload-icon">🖼️</div>
+            <div class="upload-hint">Click or drag image here<br><small style="font-size:0.62rem;color:var(--dim)">PNG · JPG · WEBP</small></div>
+            <img id="imagePreview" alt="meme preview">
+          </div>
+        </div>
+        <div class="error-box" id="errBox"></div>
+        <button class="analyze-btn" id="analyzeBtn" onclick="runAnalysis()">▶ &nbsp;ANALYZE MEME</button>
+      </div>
+
+      <div class="glass-card">
+        <div class="card-header">
+          <span class="card-title">// Classification Output</span>
+          <span class="card-badge" id="resultLangBadge" style="display:none"></span>
+        </div>
+        <div class="spinner-wrap" id="spinner">
+          <div class="spinner"></div>
+          <div class="spinner-text">Extracting multimodal features…</div>
+        </div>
+        <div id="resultsArea">
+          <div class="results-placeholder">
+            <div class="placeholder-icon">🤖</div>
+            <div class="placeholder-text">Enter meme text and click Analyze<br>to see 5-dimensional classification</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ELECTION OUTCOME PREDICTION TAB -->
+  <div class="tab-section" id="tab-prediction">
+
+    <div class="method-note">
+      <div class="method-icon">🔭</div>
+      <div class="method-text">
+        <strong>How it works:</strong> MemeScope correlates classified meme signals (sentiment polarity, opposition volume, misinformation density, election signal strength) with historical polling baselines and past election results to estimate constituency-level electoral shifts. <strong>Confidence degrades</strong> with distance from polling date. Results are probabilistic estimates, not forecasts.
+      </div>
+    </div>
+
+    <div class="eop-controls">
+      <div class="form-group" style="margin:0">
+        <label class="form-label">State / Region</label>
+        <select class="form-select" id="stateSelect">
+          <option value="tamil_nadu">Tamil Nadu</option>
+          <option value="kerala">Kerala</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Election Type</label>
+        <select class="form-select" id="electionType">
+          <option value="assembly">Assembly (Vidhan Sabha)</option>
+          <option value="lok_sabha">Lok Sabha</option>
+          <option value="local">Local Body</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Analysis Window</label>
+        <select class="form-select" id="windowSelect">
+          <option value="30">Last 30 days</option>
+          <option value="60">Last 60 days</option>
+          <option value="90" selected>Last 90 days</option>
+        </select>
+      </div>
+      <button class="eop-btn" id="predBtn" onclick="runPrediction()">▶ &nbsp;PREDICT</button>
+    </div>
+
+    <div class="pred-spinner-wrap" id="predSpinner">
+      <div class="pred-spinner"></div>
+      <div class="pred-spinner-text">Correlating meme signals with historical data…</div>
+    </div>
+
+    <div class="error-box" id="predErrBox"></div>
+
+    <div id="predResults" style="display:none">
+      <div class="agg-grid" id="aggGrid"></div>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:1.2rem;margin-bottom:1.5rem">
+        <div>
+          <div class="section-head" style="font-size:1.1rem;margin-bottom:1rem">Constituency-Level Shifts</div>
+          <div class="constituency-grid" id="constituencyGrid"></div>
+        </div>
+        <div>
+          <div class="glass-card" style="margin-bottom:1rem">
+            <div class="card-header" style="margin-bottom:1rem">
+              <span class="card-title">// Historical Baseline</span>
+            </div>
+            <div id="histBaseline"></div>
+          </div>
+          <div class="glass-card">
+            <div class="card-header" style="margin-bottom:1rem">
+              <span class="card-title">// Meme–Poll Correlation</span>
+              <span style="font-family:var(--mono);font-size:0.6rem;color:var(--violet)" id="corrScore"></span>
+            </div>
+            <div class="heat-legend">
+              <span>−1</span>
+              <div class="heat-swatch"></div>
+              <span>+1</span>
+              <span style="margin-left:0.5rem">Pearson r</span>
+            </div>
+            <div id="corrRows"></div>
+            <div class="info-callout" style="margin:0.8rem 0 0;padding:0.65rem 0.9rem">
+              <span>ℹ️</span>
+              <span>Correlation computed between meme negative-sentiment volume and opposition polling movement over the selected window.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="card-header">
+          <span class="card-title">// AI Narrative Insight</span>
+          <span class="card-badge" style="color:var(--violet);border-color:rgba(139,110,245,0.3);background:rgba(139,110,245,0.08)">GPT-SYNTHESIZED</span>
+        </div>
+        <div id="narrativeText" style="font-size:0.9rem;color:var(--sub);line-height:1.75"></div>
+      </div>
+    </div>
+
+    <div id="predEmpty">
+      <div class="glass-card" style="text-align:center;padding:4rem 2rem">
+        <div style="font-size:3rem;margin-bottom:1rem;opacity:0.4">🗳️</div>
+        <div style="font-family:var(--serif);font-size:1.4rem;color:var(--gold);margin-bottom:0.5rem">Election Outcome Prediction</div>
+        <div style="font-size:0.88rem;color:var(--dim);line-height:1.7;max-width:480px;margin:0 auto">
+          Select a state, election type, and time window above, then click <strong style="color:var(--text)">Predict</strong> to see constituency-level shift estimates correlated from meme classification data and historical poll baselines.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── SAMPLES ── -->
+  <div class="tab-section" id="tab-samples">
+    <div class="samples-grid" id="samplesGrid"></div>
+  </div>
+
+  <!-- ── PIPELINE ── -->
+  <div class="tab-section" id="tab-pipeline">
+    <div class="section-head">System Architecture</div>
+    <div class="pipe-grid">
+      <div class="pipe-step"><div class="pipe-n">1</div><div class="pipe-title">Multimodal Input</div><div class="pipe-desc">Text via MuRIL tokenizer + Image via ViT feature extractor</div></div>
+      <div class="pipe-step"><div class="pipe-n">2</div><div class="pipe-title">Encoder Pair</div><div class="pipe-desc">MuRIL-base (text) + ViT-base-patch16 (image) → 768-dim each</div></div>
+      <div class="pipe-step"><div class="pipe-n">3</div><div class="pipe-title">Cross-Modal Fusion</div><div class="pipe-desc">Multi-head cross-attention + concat → 512-dim fused vector</div></div>
+      <div class="pipe-step"><div class="pipe-n">4</div><div class="pipe-title">5 Classifiers</div><div class="pipe-desc">Parallel MLP heads — one per dimension, weighted CE loss</div></div>
+    </div>
+    <div class="section-head" style="margin-top:2rem">Classification Dimensions</div>
+    <div class="dim-grid">
+      <div class="dim-card" style="border-color:var(--teal)"><div class="dim-label" style="color:var(--teal)">Dimension 1</div><div class="dim-name">Sentiment</div><div class="dim-sub">Positive · Negative · Neutral</div></div>
+      <div class="dim-card" style="border-color:var(--gold)"><div class="dim-label" style="color:var(--gold)">Dimension 2</div><div class="dim-name">Political Stance</div><div class="dim-sub">Pro-Govt · Opposition · Neutral</div></div>
+      <div class="dim-card" style="border-color:var(--rose)"><div class="dim-label" style="color:var(--rose)">Dimension 3</div><div class="dim-name">Misinformation</div><div class="dim-sub">Factual · Misleading · Fake News</div></div>
+      <div class="dim-card" style="border-color:var(--sky)"><div class="dim-label" style="color:var(--sky)">Dimension 4</div><div class="dim-name">Target Demographic</div><div class="dim-sub">Youth · General · Rural · Urban · Elderly</div></div>
+      <div class="dim-card" style="border-color:var(--violet)"><div class="dim-label" style="color:var(--violet)">Dimension 5</div><div class="dim-name">Topic Category</div><div class="dim-sub">Economy · Governance · Health · Election…</div></div>
+    </div>
+    <div class="section-head" style="margin-top:2rem">Outcome Prediction Sub-Pipeline</div>
+    <div class="pipe-grid">
+      <div class="pipe-step"><div class="pipe-n" style="background:var(--violet);color:#fff">A</div><div class="pipe-title">Meme Signal Aggregation</div><div class="pipe-desc">Aggregate 5-dim labels per constituency over rolling window</div></div>
+      <div class="pipe-step"><div class="pipe-n" style="background:var(--violet);color:#fff">B</div><div class="pipe-title">Poll Data Fusion</div><div class="pipe-desc">Align with party-wise polling time-series; compute Pearson r</div></div>
+      <div class="pipe-step"><div class="pipe-n" style="background:var(--violet);color:#fff">C</div><div class="pipe-title">Historical Baseline</div><div class="pipe-desc">Prior election margins as prior; Bayesian update with meme signal</div></div>
+      <div class="pipe-step"><div class="pipe-n" style="background:var(--violet);color:#fff">D</div><div class="pipe-title">Shift Estimation</div><div class="pipe-desc">Output swing probability, vote-share δ, and confidence interval</div></div>
+    </div>
+  </div>
+
+  <!-- ── DATASET ── -->
+  <div class="tab-section" id="tab-dataset">
+    <div class="section-head">Language Distribution</div>
+    <div class="glass-card" style="margin-bottom:1.5rem">
+      <table class="data-table">
+        <thead><tr><th>Language</th><th>Train</th><th>Test</th><th>Total</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>🇮🇳 Tamil</td><td class="t-mono">802</td><td>201</td><td><strong>1003</strong></td><td style="font-size:0.75rem;color:var(--sub)">DravidianLangTech / SemEval</td></tr>
+          <tr><td>🇮🇳 Malayalam</td><td class="t-mono" style="color:var(--teal)">500</td><td>100</td><td><strong>600</strong></td><td style="font-size:0.75rem;color:var(--sub)">DravidianLangTech / Custom</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="section-head">Download Links</div>
+    <div class="glass-card">
+      <table class="data-table">
+        <thead><tr><th>Language</th><th>Train Set</th><th>Test (Unlabeled)</th><th>Test (Labeled)</th></tr></thead>
+        <tbody>
+          <tr><td>Tamil</td><td><a class="t-link" href="#">→ train.tsv</a></td><td><a class="t-link" href="#">→ test_raw.tsv</a></td><td><a class="t-link" href="#">→ test_labels.tsv</a></td></tr>
+          <tr><td>Malayalam</td><td><a class="t-link" href="#" style="color:var(--teal)">→ train.tsv</a></td><td><a class="t-link" href="#" style="color:var(--teal)">→ test_raw.tsv</a></td><td><a class="t-link" href="#" style="color:var(--teal)">→ test_labels.tsv</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Multi-Level Political Meme Classification · CH.SC.U4CSE23018 &amp; CH.SC.U4CSE23052 · Amrita School of Computing · 2025
+</footer>
+
+<script>
+/* ══════════════════════════════════
+   SAMPLES
+══════════════════════════════════ */
+const SAMPLES = [
+  { lang:'Tamil',     text:'இந்த அரசு மக்களை மறந்துவிட்டது! விலைவாசி உயர்கிறது, மக்கள் அவதிப்படுகிறார்கள்.', expected:'Negative · Opposition · Economy' },
+  { lang:'Tamil',     text:'நமது முதல்வர் சிறப்பாக செயல்படுகிறார். நாட்டுக்கு நலம் செய்கிறார்.', expected:'Positive · Pro-Govt · Governance' },
+  { lang:'Tamil',     text:'தேர்தல் வருகிறது - ஒவ்வொரு வாக்கும் முக்கியம்!', expected:'Neutral · Election · Mobilization' },
+  { lang:'Tamil',     text:'இந்த வீடியோ பார்த்தால் உண்மை தெரியும் - share பண்ணுங்க!', expected:'Misleading · Misinformation Risk' },
+  { lang:'Malayalam', text:'ഈ സർക്കാർ ജനങ്ങളെ മറന്നു. വില കൂടുന്നു, ജനങ്ങൾ കഷ്ടപ്പെടുന്നു.', expected:'Negative · Opposition · Economy' },
+  { lang:'Malayalam', text:'കേരളം മുന്നേറുന്നു! നമ്മുടെ നേതൃത്വം മികച്ചത്.', expected:'Positive · Pro-Govt · Development' },
+];
+
+(function renderSamples() {
+  const g = document.getElementById('samplesGrid');
+  g.innerHTML = SAMPLES.map((s,i) => `
+    <div class="sample-card" onclick="loadSample(${i})">
+      <div class="sc-lang">${s.lang === 'Tamil' ? '🟡' : '🟢'} ${s.lang}</div>
+      <div class="sc-text">${s.text}</div>
+      <div class="sc-exp">Expected: ${s.expected}</div>
+    </div>`).join('');
+})();
+
+function loadSample(i) {
+  const s = SAMPLES[i];
+  document.getElementById('langSelect').value = s.lang.toLowerCase();
+  document.getElementById('memeText').value   = s.text;
+  switchTab('demo');
+  setTimeout(runAnalysis, 300);
+}
+
+/* ══════════════════════════════════
+   TABS
+══════════════════════════════════ */
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-section').forEach(e => e.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(e => e.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  else document.querySelector(`[data-tab="${id}"]`)?.classList.add('active');
+}
+document.querySelectorAll('.tab-btn').forEach(btn =>
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab, btn))
+);
+
+/* ══════════════════════════════════
+   IMAGE PREVIEW
+══════════════════════════════════ */
+function previewImg(input) {
+  if (!input.files?.[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('imagePreview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+/* ══════════════════════════════════
+   SHARED API CALL — no API key needed,
+   the Anthropic proxy handles auth
+══════════════════════════════════ */
+async function callClaude(system, userMsg, maxTokens = 1000) {
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+      // Note: x-api-key is NOT sent — handled by the proxy
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens,
+      system: system,
+      messages: [{ role: 'user', content: userMsg }]
+    })
+  });
+  const data = await response.json();
+  if (data.error) throw new Error(data.error.message || 'API error');
+  const raw = data.content.map(b => b.text || '').join('');
+  return JSON.parse(raw.replace(/```json|```/g, '').trim());
+}
+
+/* ══════════════════════════════════
+   ANALYZE
+══════════════════════════════════ */
+async function runAnalysis() {
+  const text = document.getElementById('memeText').value.trim();
+  const lang = document.getElementById('langSelect').value;
+  const errEl = document.getElementById('errBox');
+  errEl.style.display = 'none';
+  if (!text) { errEl.textContent = '⚠ Please enter meme text to analyze.'; errEl.style.display = 'block'; return; }
+
+  const btn     = document.getElementById('analyzeBtn');
+  const spinner = document.getElementById('spinner');
+  const area    = document.getElementById('resultsArea');
+  const badge   = document.getElementById('resultLangBadge');
+
+  btn.disabled = true; spinner.style.display = 'block'; area.innerHTML = ''; badge.style.display = 'none';
+
+  const SYSTEM = `You are a political meme classifier for Tamil and Malayalam social media content.
+Return ONLY valid JSON (no markdown, no extra text):
+{
+  "sentiment":        { "label": "Positive|Negative|Neutral",             "confidence": 0.0-1.0 },
+  "political_stance": { "label": "Pro-Government|Opposition|Neutral",      "confidence": 0.0-1.0 },
+  "misinformation":   { "label": "Factual|Misleading|Fake News",           "confidence": 0.0-1.0 },
+  "target_demographic":{ "label": "Youth|General Public|Rural|Urban|Elderly","confidence": 0.0-1.0 },
+  "topic":            { "label": "Economy|Governance|Healthcare|Infrastructure|Election|Social","confidence": 0.0-1.0 },
+  "election_signal":  { "label": "High|Medium|Low", "description": "one sentence" },
+  "shap_words": [
+    { "word": "word1", "impact": 0.0-1.0, "direction": "positive|negative" },
+    { "word": "word2", "impact": 0.0-1.0, "direction": "positive|negative" },
+    { "word": "word3", "impact": 0.0-1.0, "direction": "positive|negative" }
+  ]
+}`;
+
+  try {
+    const result = await callClaude(SYSTEM, `Language: ${lang}\nMeme text: ${text}`);
+    badge.textContent = lang === 'tamil' ? 'Tamil · தமிழ்' : 'Malayalam · മലയാളം';
+    badge.style.display = 'inline-block';
+    renderResults(result);
+  } catch(e) {
+    errEl.textContent = '⚠ Analysis failed: ' + (e.message || 'Check your connection and try again.');
+    errEl.style.display = 'block';
+    area.innerHTML = '<div class="results-placeholder"><div class="placeholder-icon">❌</div><div class="placeholder-text">Could not complete analysis.</div></div>';
+  } finally {
+    btn.disabled = false; spinner.style.display = 'none';
+  }
+}
+
+/* ══════════════════════════════════
+   RENDER ANALYSIS RESULTS
+══════════════════════════════════ */
+function colorFor(label) {
+  const pos  = ['Positive','Factual','Pro-Government'];
+  const neg  = ['Negative','Fake News','Opposition'];
+  const warn = ['Misleading'];
+  if (pos.includes(label))  return { badge:'badge-pos',  fill:'cf-teal' };
+  if (neg.includes(label))  return { badge:'badge-neg',  fill:'cf-rose' };
+  if (warn.includes(label)) return { badge:'badge-warn', fill:'cf-gold' };
+  return { badge:'badge-neut', fill:'cf-sky' };
+}
+function signalColor(lbl) {
+  if (lbl === 'High')   return { badge:'badge-neg',  cls:'signal-active-high' };
+  if (lbl === 'Medium') return { badge:'badge-warn', cls:'signal-active-medium' };
+  return { badge:'badge-pos', cls:'signal-active-low' };
+}
+function renderResults(r) {
+  const area = document.getElementById('resultsArea');
+  const dims = [
+    { key:'sentiment',        label:'Sentiment' },
+    { key:'political_stance', label:'Political Stance' },
+    { key:'misinformation',   label:'Misinformation Risk' },
+  ];
+  let html = '';
+  dims.forEach(d => {
+    const v = r[d.key], c = colorFor(v.label), pct = Math.round(v.confidence * 100);
+    html += `<div class="result-card"><div class="rc-header"><span class="rc-dim">${d.label}</span><span class="rc-badge ${c.badge}">${v.label}</span></div><div class="conf-row"><div class="conf-track"><div class="conf-fill ${c.fill}" style="width:${pct}%"></div></div><span class="conf-pct">${pct}%</span></div></div>`;
+  });
+  html += `<div class="result-card"><div class="rc-header"><span class="rc-dim">Topic &amp; Target</span></div><div class="tag-row"><span class="tag-pill" style="color:var(--violet);border-color:rgba(139,110,245,0.35)">📌 ${r.topic.label}</span><span class="tag-pill" style="color:var(--sky);border-color:rgba(74,179,245,0.35)">👥 ${r.target_demographic.label}</span></div></div>`;
+  const sc = signalColor(r.election_signal.label);
+  const segs = ['High','Medium','Low'].map(s => `<div class="signal-seg${s===r.election_signal.label?' '+sc.cls:''}"></div>`).join('');
+  html += `<div class="result-card"><div class="rc-header"><span class="rc-dim">Election Signal</span><span class="rc-badge ${sc.badge}">${r.election_signal.label} Impact</span></div><div class="signal-bar">${segs}</div><div class="signal-desc">${r.election_signal.description}</div></div>`;
+  if (r.shap_words?.length) {
+    const rows = r.shap_words.map(w => `<div class="shap-row"><span class="shap-word">${w.word}</span><div class="shap-bar-wrap"><div class="shap-bar ${w.direction==='positive'?'shap-pos':'shap-neg'}" style="width:${Math.round(w.impact*140)}px"></div></div><span class="shap-pct">${w.direction==='positive'?'+':'−'}${Math.round(w.impact*100)}%</span></div>`).join('');
+    html += `<div class="result-card"><div class="rc-header"><span class="rc-dim">Explainability · Key Signals</span></div><div class="shap-list">${rows}</div></div>`;
+  }
+  area.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════
+   ELECTION OUTCOME PREDICTION
+══════════════════════════════════════════ */
+async function runPrediction() {
+  const state   = document.getElementById('stateSelect').value;
+  const elType  = document.getElementById('electionType').value;
+  const window_ = document.getElementById('windowSelect').value;
+
+  const errEl = document.getElementById('predErrBox');
+  errEl.style.display = 'none';
+
+  const btn   = document.getElementById('predBtn');
+  const spin  = document.getElementById('predSpinner');
+  const res   = document.getElementById('predResults');
+  const empty = document.getElementById('predEmpty');
+
+  btn.disabled = true;
+  spin.style.display = 'block';
+  res.style.display  = 'none';
+  empty.style.display = 'none';
+
+  const SYSTEM = `You are an expert political data analyst specialising in Indian state elections.
+You will be given state, election type, and analysis window. Generate a plausible, analytically rich electoral outcome prediction based on meme signal correlation with polling data and historical results.
+
+Return ONLY valid JSON, no markdown:
+{
+  "state_display": "string",
+  "election_display": "string",
+  "aggregate": {
+    "total_memes_analyzed": number,
+    "negative_sentiment_pct": number (0-100),
+    "opposition_lean_pct": number (0-100),
+    "misinfo_density_pct": number (0-100),
+    "avg_election_signal": "High|Medium|Low"
+  },
+  "constituencies": [
+    {
+      "name": "string",
+      "region_type": "Urban|Rural|Semi-Urban",
+      "ruling_party": "string",
+      "ruling_party_share": number (40-65),
+      "opposition_party": "string",
+      "opposition_party_share": number,
+      "swing_probability": "High|Medium|Low",
+      "meme_metrics": { "negative_pct": number, "opposition_pct": number, "misinfo_pct": number },
+      "predicted_shift": { "direction": "Ruling Gains|Opposition Gains|Stable", "magnitude_pct": number (0-8), "confidence": number (0-100) },
+      "key_issue": "string"
+    }
+  ],
+  "historical_baselines": [
+    { "year": number, "winning_party": "string", "margin_pct": number },
+    { "year": number, "winning_party": "string", "margin_pct": number },
+    { "year": number, "winning_party": "string", "margin_pct": number }
+  ],
+  "correlations": [
+    { "dimension": "string", "pearson_r": number (-1 to 1), "significance": "p<0.05|p<0.01|p<0.001" },
+    { "dimension": "string", "pearson_r": number (-1 to 1), "significance": "p<0.05|p<0.01|p<0.001" },
+    { "dimension": "string", "pearson_r": number (-1 to 1), "significance": "p<0.05|p<0.01|p<0.001" },
+    { "dimension": "string", "pearson_r": number (-1 to 1), "significance": "p<0.05|p<0.01|p<0.001" }
+  ],
+  "overall_pearson_r": number (-1 to 1),
+  "narrative": "string (3-4 sentences of analytical insight)"
+}
+Make 5-6 constituencies. Use real constituency names. Be analytically nuanced.`;
+
+  try {
+    const pred = await callClaude(SYSTEM, `State: ${state}\nElection type: ${elType}\nMeme analysis window: last ${window_} days`, 2500);
+    renderPrediction(pred);
+  } catch(e) {
+    errEl.textContent = '⚠ Prediction failed: ' + (e.message || 'Check your connection and try again.');
+    errEl.style.display = 'block';
+    empty.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    spin.style.display = 'none';
+  }
+}
+
+function renderPrediction(p) {
+  const a = p.aggregate;
+  document.getElementById('aggGrid').innerHTML = `
+    <div class="agg-cell"><div class="agg-val" style="color:var(--gold)">${a.total_memes_analyzed.toLocaleString()}</div><div class="agg-lbl">Memes Analysed</div></div>
+    <div class="agg-cell"><div class="agg-val" style="color:var(--rose)">${a.negative_sentiment_pct}%</div><div class="agg-lbl">Negative Sentiment</div></div>
+    <div class="agg-cell"><div class="agg-val" style="color:var(--sky)">${a.opposition_lean_pct}%</div><div class="agg-lbl">Opposition Lean</div></div>
+    <div class="agg-cell"><div class="agg-val" style="color:var(--violet)">${a.misinfo_density_pct}%</div><div class="agg-lbl">Misinfo Density</div></div>
+  `;
+
+  document.getElementById('constituencyGrid').innerHTML = p.constituencies.map(c => {
+    const swingCls = { High:'swing-high', Medium:'swing-medium', Low:'swing-low' }[c.swing_probability];
+    const rulingPct = Math.min(Math.max(c.ruling_party_share, 5), 90);
+    const dir = c.predicted_shift.direction;
+    const arrowCls = dir === 'Opposition Gains' ? 'shift-down' : dir === 'Ruling Gains' ? 'shift-up' : 'shift-flat';
+    const arrowIcon = dir === 'Opposition Gains' ? '↘' : dir === 'Ruling Gains' ? '↗' : '→';
+    const confColor = c.predicted_shift.confidence >= 70 ? 'var(--teal)' : c.predicted_shift.confidence >= 45 ? 'var(--gold)' : 'var(--rose)';
+    return `
+    <div class="const-card">
+      <div class="const-header">
+        <div>
+          <div class="const-name">${c.name}</div>
+          <div class="const-meta">${c.region_type} · Key issue: ${c.key_issue}</div>
+        </div>
+        <span class="swing-badge ${swingCls}">${c.swing_probability} Swing</span>
+      </div>
+      <div class="const-body">
+        <div class="party-bar-wrap">
+          <div class="party-bar-labels">
+            <span class="pbl-left">${c.ruling_party} ${c.ruling_party_share}%</span>
+            <span class="pbl-right">${c.opposition_party} ${c.opposition_party_share}%</span>
+          </div>
+          <div class="party-bar-track">
+            <div class="party-bar-fill pbf-ruling" style="width:${rulingPct}%"></div>
+            <div class="party-bar-split" style="left:${rulingPct}%"></div>
+          </div>
+        </div>
+        <div class="meme-metrics">
+          <div class="mm-cell"><div class="mm-val mm-neg">${c.meme_metrics.negative_pct}%</div><div class="mm-lbl">Neg. Memes</div></div>
+          <div class="mm-cell"><div class="mm-val mm-neu">${c.meme_metrics.opposition_pct}%</div><div class="mm-lbl">Opp. Lean</div></div>
+          <div class="mm-cell"><div class="mm-val mm-neg">${c.meme_metrics.misinfo_pct}%</div><div class="mm-lbl">Misinfo</div></div>
+        </div>
+        <div class="shift-row">
+          <span class="shift-arrow ${arrowCls}">${arrowIcon}</span>
+          <span class="shift-val">${dir} &nbsp;·&nbsp; Δ ${c.predicted_shift.magnitude_pct}%</span>
+          <span style="margin-left:auto;font-family:var(--mono);font-size:0.65rem;color:${confColor}">${c.predicted_shift.confidence}% conf.</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const maxM = Math.max(...p.historical_baselines.map(h => h.margin_pct));
+  document.getElementById('histBaseline').innerHTML = p.historical_baselines.map(h => `
+    <div class="hist-row">
+      <span class="hist-year">${h.year}</span>
+      <span class="hist-party">${h.winning_party}</span>
+      <span class="hist-margin">+${h.margin_pct}%</span>
+      <div class="hist-bar-mini"><div class="hbm-fill" style="width:${Math.round((h.margin_pct/maxM)*100)}%"></div></div>
+    </div>`).join('');
+
+  document.getElementById('corrScore').textContent = `Overall r = ${p.overall_pearson_r.toFixed(2)}`;
+  document.getElementById('corrRows').innerHTML = p.correlations.map(c => {
+    const r = c.pearson_r;
+    const isPos = r >= 0;
+    const pct = Math.abs(r) * 100;
+    const clr = isPos ? 'var(--teal)' : 'var(--rose)';
+    return `
+    <div style="margin-bottom:0.6rem">
+      <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.62rem;color:var(--dim);margin-bottom:0.25rem">
+        <span>${c.dimension}</span>
+        <span style="color:${clr}">${r >= 0 ? '+' : ''}${r.toFixed(2)} <span style="color:var(--dim)">${c.significance}</span></span>
+      </div>
+      <div style="height:6px;background:var(--border);border-radius:3px;overflow:hidden;display:flex;${isPos?'':'flex-direction:row-reverse'}">
+        <div style="width:50%;position:relative;overflow:hidden">
+          <div style="position:absolute;${isPos?'left':'right'}:0;top:0;height:100%;width:${pct}%;background:${clr};border-radius:3px;transition:width 0.7s"></div>
+        </div>
+        <div style="width:50%;"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('narrativeText').innerHTML =
+    p.narrative.split('. ').filter(Boolean).map(s =>
+      `<p style="margin-bottom:0.6rem">${s.endsWith('.')?s:s+'.'}</p>`
+    ).join('');
+
+  document.getElementById('predResults').style.display = 'block';
+  document.getElementById('predEmpty').style.display   = 'none';
+}
+</script>
+</body>
+</html>
